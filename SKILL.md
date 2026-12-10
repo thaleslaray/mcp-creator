@@ -2,7 +2,7 @@
 name: mcp-creator
 description: "Build MCP servers from API specs (OpenAPI, Postman, SDK codegen JSON). This skill should be used whenever the user asks to \"create an MCP server\", \"build MCP tools\", \"generate MCP from API\", \"wrap an API as MCP\", \"turn this API into tools\", \"make an MCP for [service]\", or mentions converting API specs/documentation into MCP tools. Also trigger when the user has API spec files (JSON, YAML, Postman collections) and wants to expose them through FastMCP, or when building spec-driven code generators for any REST API. Also trigger for publishing an MCP on Cloudflare Workers, packaging an MCP as .mcpb for Claude Desktop, or turning API documentation (no spec) into an MCP. Use this skill even if the user just says \"MCP\" combined with any API name (e.g., \"MCP for Stripe\", \"MCP for GitHub\", \"Shopify MCP\")."
 metadata:
-  version: 0.3.0
+  version: 0.4.0
 ---
 
 # MCP Creator

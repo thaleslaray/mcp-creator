@@ -4,7 +4,7 @@
 
 **Skill do Claude Code que transforma a spec de uma API em um servidor MCP testado e pronto para instalar.**
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-0.3.0-blue)](CHANGELOG.md)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-0.4.0-blue)](CHANGELOG.md)
 [![Protocolo MCP](https://img.shields.io/badge/MCP-2026--07--28-6f42c1)](https://modelcontextprotocol.io/specification)
 [![Node](https://img.shields.io/badge/node-%E2%89%A520-339933)](https://nodejs.org)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
@@ -23,6 +23,7 @@
 - [Como ele testa antes de entregar](#como-ele-testa-antes-de-entregar)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Limites conhecidos](#limites-conhecidos)
+- [Segurança](#segurança)
 - [Contribuindo](#contribuindo)
 
 </details>
@@ -38,6 +39,18 @@ de três linhas em português, sem jargão, dizendo o que funciona e o que depen
 - Login OAuth pronto para conectar no claude.ai e no ChatGPT pela Cloudflare.
 
 ## Instalação
+
+### Instalar com um prompt
+
+Abra o **Claude Code** (ou a aba **Code** do Claude Desktop), cole o texto abaixo e envie:
+
+```text
+Instale a skill mcp-creator seguindo o guia
+https://raw.githubusercontent.com/thaleslaray/mcp-creator/main/INSTALL.md
+Leia o guia inteiro antes de rodar qualquer comando e me diga o que vai fazer.
+```
+
+### Instalação manual
 
 ```bash
 git clone https://github.com/thaleslaray/mcp-creator.git ~/.claude/skills/mcp-creator
@@ -139,6 +152,10 @@ evals/evals.json          pedidos de exemplo para avaliar a skill
 - Envio de arquivo (`multipart/form-data`, `application/octet-stream`) não funciona: o template só manda JSON.
 - A confirmação de ação destrutiva dentro do claude.ai e a conexão no ChatGPT ainda não foram testadas.
 - O `.mcpb` foi validado e testado desempacotado, mas não instalado pela tela do Claude Desktop.
+
+## Segurança
+
+Achou uma falha? Veja [SECURITY.md](SECURITY.md) antes de abrir uma issue pública.
 
 ## Contribuindo
 

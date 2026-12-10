@@ -4,7 +4,12 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões [S
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-12-10
+
+Primeira versão publicada como release no GitHub.
+
 ### Adicionado
+- Instalação com um prompt (`INSTALL.md`) e release automática com a skill compactada.
 - Code Mode empacotado como `.mcpb` para o Claude Desktop (manifesto 0.4 com uv), modelo em `assets/mcpb-uv/`.
 - README, CHANGELOG, CONTRIBUTING, SECURITY, licença MIT e modelos de issue e PR.
 - Modo senha (`ACCESS_PASSWORD`) no login OAuth para APIs sem token.
@@ -28,6 +33,6 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões [S
 - Node 20+, Python 3.11+, FastMCP 4.2.8 com `max_feed_duration_secs` e categorias como fábrica.
 - Instalação no Claude Code com `claude mcp add-json`.
 
-## [0.2.2]
+## [0.2.2] - 2026-12-10
 
 Versão anterior ao histórico deste arquivo.
