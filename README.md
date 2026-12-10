@@ -73,7 +73,7 @@ A skill entrega o MCP de um destes três jeitos. Se você não disser qual, ela 
 | | `.mcpb` | Cloudflare | Code Mode |
 |---|---|---|---|
 | Roda onde | No seu computador | Na nuvem da Cloudflare | No seu computador |
-| Usa em | Claude Desktop | claude.ai, ChatGPT, Claude Code | Claude Code |
+| Usa em | Claude Desktop | claude.ai, ChatGPT, Claude Code | Claude Code, Claude Desktop |
 | Melhor para | Uso pessoal, sem servidor | Usar no navegador, no celular ou com a equipe | APIs com mais de 50 funções |
 | Login | Token no formulário de instalação | Token fixo ou login OAuth | Variáveis de ambiente |
 | Precisa de | Node 20+ | Node 20+ e conta Cloudflare (grátis) | Python 3.11+ e uv |
@@ -102,6 +102,11 @@ Quando a API tem dezenas ou centenas de funções, mostrar todas ao Claude enche
 No Code Mode o servidor (Python, com FastMCP) mostra só três ferramentas: **buscar** a função certa, **ver** como
 ela é chamada e **executar** um pequeno programa que chama várias funções de uma vez. Foi assim que a API do Meta
 Ads, com 1.265 funções, coube num MCP só. Cada execução faz até 50 chamadas; pedidos maiores são divididos.
+
+No Claude Code ele entra com `claude mcp add-json`. No Claude Desktop ele entra como `.mcpb` com
+`"manifest_version": "0.4"` e `"server": {"type": "uv"}`: o Desktop roda o Python pelo uv, sem você instalar
+dependências. Conferido em 10/12/2026 com um MCP de câmera de 215 funções instalado assim: busca e execução
+funcionaram dentro do Claude Desktop. A skill ainda não gera esse pacote sozinha; hoje é montado à mão.
 
 > [!WARNING]
 > Funções que apagam, enviam ou cobram pedem confirmação ao usuário antes de executar. Num cliente que não sabe
