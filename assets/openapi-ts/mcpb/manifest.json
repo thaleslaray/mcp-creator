@@ -1,0 +1,50 @@
+{
+  "manifest_version": "0.3",
+  "name": "openapi-mcp",
+  "display_name": "OpenAPI MCP",
+  "version": "1.0.0",
+  "description": "MCP gerado a partir de um OpenAPI",
+  "author": {
+    "name": "Operação AutonomIA"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
+      "env": {
+        "API_TOKEN": "${user_config.api_token}",
+        "ALLOW_DESTRUCTIVE": "${user_config.allow_destructive}"
+      }
+    }
+  },
+  "user_config": {
+    "api_token": {
+      "type": "string",
+      "title": "Token da API",
+      "description": "Token de acesso da plataforma",
+      "sensitive": true,
+      "required": true
+    },
+    "allow_destructive": {
+      "type": "boolean",
+      "title": "Permitir ações irreversíveis",
+      "description": "Apagar, enviar mensagens e outras ações sem volta sem pedir confirmação. Deixe desligado.",
+      "default": false,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  }
+}
