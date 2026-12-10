@@ -7,6 +7,7 @@
 [![Versão](https://img.shields.io/badge/vers%C3%A3o-0.3.0-blue)](CHANGELOG.md)
 [![Protocolo MCP](https://img.shields.io/badge/MCP-2026--07--28-6f42c1)](https://modelcontextprotocol.io/specification)
 [![Node](https://img.shields.io/badge/node-%E2%89%A520-339933)](https://nodejs.org)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 
 <img src="docs/fluxo.svg" alt="Spec da API vira servidor MCP, testado e entregue no Claude Desktop, claude.ai ou Claude Code" width="760">
 
@@ -107,3 +108,7 @@ evals/evals.json          pedidos de exemplo para avaliar a skill
 ## Contribuindo
 
 Veja [CONTRIBUTING.md](CONTRIBUTING.md). Mudanças estão em [CHANGELOG.md](CHANGELOG.md).
+
+## Licença
+
+[MIT](LICENSE).

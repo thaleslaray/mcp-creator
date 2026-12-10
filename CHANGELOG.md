@@ -5,7 +5,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões [S
 ## [Não lançado]
 
 ### Adicionado
-- README, CHANGELOG, CONTRIBUTING, SECURITY e modelos de issue e PR.
+- README, CHANGELOG, CONTRIBUTING, SECURITY, licença MIT e modelos de issue e PR.
 - Modo senha (`ACCESS_PASSWORD`) no login OAuth para APIs sem token.
 - Avaliação com login OAuth (JSONPlaceholder) em `evals/evals.json`.
 
