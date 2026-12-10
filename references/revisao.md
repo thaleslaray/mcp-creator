@@ -26,6 +26,12 @@ Modelo: `assets/revisao/stress_test.py`. Cobre:
 - 200 leituras seguidas e 20 simultâneas (latência p50/p95, erros)
 - cliente novo a cada chamada (primeira chamada após ociosidade)
 - alvo fora do ar (tempo até falhar + a mensagem é útil?)
+
+API pública de terceiros (demonstração, gratuita): não pule o teste para "não martelar" o serviço; reduza para
+30 leituras seguidas e 10 simultâneas. É pouco para o serviço e ainda mostra se o MCP aguenta chamadas ao mesmo
+tempo (avaliação de 10/12/2026: um agente pulou a carga inteira na Petstore). Se um parâmetro da busca aceita
+lista, chame com dois ou mais valores (ex.: duas tags) e confira o resultado: com um valor só, o defeito de
+juntar a lista como "a,b" passa despercebido.
 - pelo MCP de verdade, com `fastmcp.Client` via stdio: laço dentro de um `execute`, laço acima do limite de
   chamadas, cliente desistindo no meio (o servidor para o laço?), vários `execute` em paralelo,
   argumentos errados (mensagem clara, nada chega ao alvo)

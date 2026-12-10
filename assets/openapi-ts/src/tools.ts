@@ -4,7 +4,7 @@ import { CLIENT_CAPABILITIES_META_KEY, McpServer, inputRequired, inputResponse }
 import { z } from "zod";
 import spec from "./spec.json";
 
-type Param = { name: string; in: string; required?: boolean; description?: string; schema?: any };
+type Param = { name: string; in: string; required?: boolean; description?: string; schema?: any; explode?: boolean };
 
 // GETs que mudam estado: não marcar como só leitura. Ajuste por API.
 const GET_QUE_MUDA = /\/(active|inactive|sync-tools)$/;
@@ -94,7 +94,14 @@ export function createServer(headers: Record<string, string>, apiBase?: string, 
         },
         async (args: Record<string, any>, ctx: any) => {
           const url = new URL(base + caminho.replace(/\{([^}]+)\}/g, (_, n) => encodeURIComponent(String(args[apelido[n] ?? n] ?? ""))));
-          for (const p of params) if (p.in === "query" && args[p.name] !== undefined) url.searchParams.set(p.name, String(args[p.name]));
+          // Lista na query: padrão OpenAPI (style form, explode true) repete o parâmetro (tags=a&tags=b);
+          // String(lista) mandava "a,b" e findPetsByTags com 2 tags falhava (avaliação de 10/12/2026).
+          for (const p of params) {
+            const v = args[p.name];
+            if (p.in !== "query" || v === undefined) continue;
+            if (Array.isArray(v) && p.explode !== false) for (const item of v) url.searchParams.append(p.name, String(item));
+            else url.searchParams.set(p.name, Array.isArray(v) ? v.join(",") : String(v));
+          }
           let body: string | undefined;
           if (corpo) {
             const b = Object.keys(props).length ? Object.fromEntries(camposCorpo.filter((k) => args[k] !== undefined).map((k) => [k, args[k]])) : args.body ?? {};

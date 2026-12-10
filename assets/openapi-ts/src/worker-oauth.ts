@@ -19,6 +19,9 @@ type Env = {
   LEGACY?: string;
   API_AUTH_HEADER?: string; // padrão: authorization
   API_AUTH_PREFIX?: string; // padrão: "Bearer "; "" para chave pura
+  // API sem token (pública): defina este secret (wrangler secret put ACCESS_PASSWORD). A página pede a
+  // senha em vez do token, e nada é repassado à API. Sem ele, um conector público ficaria aberto a qualquer um.
+  ACCESS_PASSWORD?: string;
 };
 type Props = { apiToken: string };
 
@@ -28,7 +31,7 @@ const html = (corpo: string, status = 200, headers = new Headers()) => {
   return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(nomeApi)}</title><body style="font:16px system-ui;max-width:32rem;margin:2rem auto;padding:0 1rem">${corpo}</body>`, { status, headers });
 };
 
-function pagina(d: ConsentDescription, handle: string, erro = "") {
+function pagina(d: ConsentDescription, handle: string, modoSenha: boolean, erro = "") {
   const origem = d.clientDomain ? `Publicado por <strong>${esc(d.clientDomain)}</strong>.` : "Este app se registrou sozinho; o nome dele não é verificado.";
   return `<h1>Conectar ${esc(d.clientName)} a ${esc(nomeApi)}?</h1>
 <p>${origem} O acesso vai para <strong>${esc(d.redirectHost)}</strong>.</p>
@@ -36,13 +39,22 @@ ${d.redirectIsLoopback ? "<p><strong>Isso manda o acesso para um app neste compu
 ${erro ? `<p style="color:#b00">${esc(erro)}</p>` : ""}
 <form method="post">
   <input type="hidden" name="handle" value="${esc(handle)}">
-  <label>Token da API<br><input name="token" type="password" autocomplete="off" required style="width:100%;padding:.5rem"></label>
+  <label>${modoSenha ? "Senha de acesso" : "Token da API"}<br><input name="token" type="password" autocomplete="off" required style="width:100%;padding:.5rem"></label>
   <p><button name="decision" value="approve">Conectar</button> <button name="decision" value="deny" formnovalidate>Cancelar</button></p>
 </form>`;
 }
 
 // Identifica o usuário sem guardar o token em claro: hash do token.
 const idDoToken = async (t: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+const hash = async (t: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+// Compara por hash, em tempo constante (os dois lados têm 32 bytes).
+const senhaConfere = async (dada: string, certa: string) => {
+  const [a, b] = [await hash(dada), await hash(certa)];
+  let dif = 0;
+  for (let i = 0; i < a.length; i++) dif |= a[i] ^ b[i];
+  return dif === 0;
+};
 
 const paginaAutorizar = {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -53,7 +65,7 @@ const paginaAutorizar = {
         const pedido = await oauth.parseAuthRequest(req);
         const d = await oauth.describeConsent(pedido);
         const c = await oauth.beginConsent(pedido);
-        return html(pagina(d, c.handle), 200, c.headers);
+        return html(pagina(d, c.handle, !!env.ACCESS_PASSWORD), 200, c.headers);
       }
       const form = await req.formData();
       const handle = String(form.get("handle") ?? "");
@@ -62,14 +74,16 @@ const paginaAutorizar = {
         return new Response(null, { status: 302, headers: negado.headers });
       }
       const token = String(form.get("token") ?? "").trim();
-      if (!token) return html("<p>Informe o token da API. Volte e comece a conexão de novo.</p>", 400);
+      if (!token) return html("<p>Preencha o campo. Volte e comece a conexão de novo.</p>", 400);
+      if (env.ACCESS_PASSWORD && !(await senhaConfere(token, env.ACCESS_PASSWORD)))
+        return html("<p>Senha errada. Comece a conexão de novo pelo app.</p>", 403);
       const aprovado = await oauth.approveConsent(req, handle, { scope: ["mcp"] });
       const { redirectTo } = await oauth.completeAuthorization({
         request: aprovado.request,
-        userId: await idDoToken(token),
+        userId: env.ACCESS_PASSWORD ? "dono" : await idDoToken(token),
         metadata: {},
         scope: aprovado.request.scope,
-        props: { apiToken: token } satisfies Props,
+        props: { apiToken: env.ACCESS_PASSWORD ? "" : token } satisfies Props,
       });
       aprovado.headers.set("Location", redirectTo);
       return new Response(null, { status: 302, headers: aprovado.headers });

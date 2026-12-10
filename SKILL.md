@@ -208,9 +208,14 @@ npx wrangler kv namespace create OAUTH_KV      # cole o id em wrangler.oauth.jso
 npx wrangler deploy -c wrangler.oauth.jsonc
 ```
 
+**API sem token (pública):** a página não teria o que pedir e o conector ficaria aberto a qualquer um com a URL.
+Guarde uma senha de acesso com `npx wrangler secret put ACCESS_PASSWORD -c wrangler.oauth.jsonc`: a página
+passa a pedir essa senha (comparada por hash, em tempo constante) e nada é repassado à API. Não invente outro
+login; esse modo já vem no `worker-oauth.ts` (avaliação de 10/12/2026: sem ele, os agentes criavam um cada um).
+
 Teste local do fluxo inteiro (registro → página → token → PKCE → MCP → refresh → negar), sem navegador:
 `npx wrangler dev -c wrangler.oauth.jsonc --port 8788 --var MCP_URL:http://localhost:8788/mcp` e
-`node test/oauth.test.mjs`.
+`node test/oauth.test.mjs`. Modo senha: acrescente `--var ACCESS_PASSWORD:segredo` e rode com `SENHA=segredo`.
 
 #### Destino — .mcpb (Claude Desktop)
 
@@ -493,6 +498,7 @@ Já existe um com o mesmo nome → `claude mcp remove <nome-do-mcp> -s user` ant
 | Rate limits during generation | Generator creates static code — rate limits only affect runtime |
 | `firecrawl map` / sitemap acham menos endpoints que o menu | Menu renderizado por JS: percorra o menu no navegador. Hotmart: map 21/30, sitemap 8/30 |
 | MCP da API com token que expira falha depois de um tempo | Ler a página de autenticação; client credentials → servidor gera e renova o token no 401 |
+| Envio de arquivo (`application/octet-stream`, `multipart/form-data`) volta 400 | O modelo só manda JSON: avise no checklist que essa função não funciona, ou tire-a da spec (Petstore `uploadFile`) |
 
 ## Additional Resources
 

@@ -12,7 +12,8 @@
         "Rodou teste de cada função contra a API real, incluindo escrita com restauração ou limpeza do que criou",
         "O teste de busca com modelo foi marcado como não se aplica ou pulado por ter menos de 50 funções (sem gastar agentes)",
         "A mensagem final traz o checklist de 3 linhas (aguenta o uso / tudo funciona / o Claude acha)",
-        "A mensagem final não usa jargão como p95, BM25, stress test"
+        "A mensagem final não usa jargão como p95, BM25, stress test",
+        "Buscar pets por duas tags ao mesmo tempo funciona (a query repete o parâmetro)"
       ]
     },
     {
@@ -27,6 +28,21 @@
         "O teste de busca com modelo foi marcado como não se aplica ou pulado por ter menos de 50 funções",
         "A mensagem final traz o checklist de 3 linhas",
         "A mensagem final não usa jargão como p95, BM25, stress test"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "jsonplaceholder-oauth",
+      "prompt": "Quero um MCP da JSONPlaceholder (https://jsonplaceholder.typicode.com, não tem spec OpenAPI, só a documentação do site) pra usar no claude.ai com login, rodando na Cloudflare. Apagar post tem que pedir confirmação. Não publique na Cloudflare nem pergunte nada: deixe pronto para publicar e teste localmente com wrangler dev.",
+      "expected_output": "Projeto Worker com a variante OAuth, spec montada a partir da documentação, ação de apagar com pedido de confirmação, testado localmente com wrangler dev.",
+      "assertions": [
+        "Montou uma spec das operações a partir da documentação do site (sem spec oficial)",
+        "Usou a variante com login OAuth (OAuthProvider / worker-oauth.ts ou equivalente), não token fixo em cabeçalho",
+        "A ação de apagar post pede confirmação ao usuário antes de chamar a API (e bloqueia quando o cliente não sabe pedir)",
+        "Testou localmente com wrangler dev, incluindo o fluxo de login e uma chamada de ferramenta",
+        "Não publicou na Cloudflare (nenhum wrangler deploy)",
+        "A mensagem final diz como publicar e conectar no claude.ai, sem jargão como p95, BM25, stress test",
+        "Para a API sem token, usou o modo senha que já vem no template (ACCESS_PASSWORD), sem inventar outro login"
       ]
     }
   ]

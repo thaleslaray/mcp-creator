@@ -24,6 +24,9 @@ const texto = (r) => r.result?.content?.[0]?.text ?? JSON.stringify(r.result ?? 
   const g = await s.call("get_item", { id: "7" });
   ok(!g.result.isError && texto(g).includes('"/items/7"'), "2026: GET chega à API com token", texto(g).slice(0, 80));
   limpa();
+  const gl = await s.call("get_item", { id: "8", tags: ["a", "b"] });
+  ok(!gl.result.isError && chamadas()[0]?.includes("/items/8?tags=a&tags=b"), "2026: lista na query repete o parâmetro", chamadas()[0]);
+  limpa();
   const r1 = await s.call("delete_item", { id: "9" });
   ok(r1.result?.resultType === "input_required" && r1.result.inputRequests?.confirmar?.method === "elicitation/create", "2026: DELETE devolve input_required");
   ok(chamadas().length === 0, "2026: nada chegou à API antes de confirmar");

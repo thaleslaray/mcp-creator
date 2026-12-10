@@ -2,6 +2,8 @@
 import crypto from "node:crypto"; import fs from "node:fs";
 const B = process.env.BASE ?? "http://localhost:8788", MCP = B + "/mcp", REDIR = "http://localhost:9999/callback";
 const LOG = new URL("./calls.log", import.meta.url);
+// SENHA=segredo: Worker subido com --var ACCESS_PASSWORD:segredo (API sem token); nada vai para a API.
+const SENHA = process.env.SENHA;
 let falhas = 0; const ok = (c, n, x = "") => { if (!c) falhas++; console.log(`${c ? "OK   " : "FALHA"} ${n}${x ? " — " + x : ""}`); };
 const b64u = (b) => Buffer.from(b).toString("base64url");
 // 1) sem token: 401 com metadados do recurso
@@ -29,6 +31,11 @@ ok(/frame-ancestors|DENY/i.test((g.headers.get("content-security-policy") ?? "")
 const semCookie = await fetch(as.authorization_endpoint, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ handle, decision: "approve", token: "segredo" }) });
 ok(semCookie.status === 400, "aprovar sem o cookie do navegador é recusado", String(semCookie.status));
 // 4) POST approve
+if (SENHA) {
+  ok(page.includes("Senha de acesso"), "modo senha: página pede a senha de acesso");
+  const errada = await fetch(as.authorization_endpoint, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded", cookie }, body: new URLSearchParams({ handle, decision: "approve", token: "errada" }) });
+  ok(errada.status === 403, "modo senha: senha errada é recusada", String(errada.status));
+}
 const p = await fetch(as.authorization_endpoint, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded", cookie }, body: new URLSearchParams({ handle, decision: "approve", token: "segredo" }) });
 const loc = new URL(p.headers.get("location") ?? "http://x/");
 ok(p.status === 302 && loc.searchParams.get("code") && loc.searchParams.get("state") === "abc" && loc.searchParams.get("iss"), "aprovar redireciona com code, state e iss (RFC 9207)", loc.origin + loc.pathname);
@@ -46,7 +53,8 @@ ok(tl.body?.result?.tools?.length === 4, "MCP com token OAuth: tools/list");
 fs.writeFileSync(LOG, "");
 const gc = await rpc("tools/call", { name: "get_item", arguments: { id: "42" } });
 const log = fs.readFileSync(LOG, "utf8");
-ok(!gc.body?.result?.isError && log.includes("GET /items/42 auth=Bearer segredo"), "token da API colado na página chega à API", log.trim());
+// No modo senha a API falsa responde 401 (ela exige Bearer segredo): aqui só importa o que chegou.
+ok((SENHA || !gc.body?.result?.isError) && log.includes(SENHA ? "GET /items/42 auth=-" : "GET /items/42 auth=Bearer segredo"), SENHA ? "modo senha: a senha não é repassada à API" : "token da API colado na página chega à API", log.trim());
 const falso = await rpc("tools/list", {}, "token-inventado");
 ok(falso.status === 401, "token OAuth inventado é recusado", String(falso.status));
 // 7) refresh
