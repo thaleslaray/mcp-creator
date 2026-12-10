@@ -438,6 +438,34 @@ Já existe um com o mesmo nome → `claude mcp remove <nome-do-mcp> -s user` ant
 
 4. Avisar o usuário que precisa **sair e abrir de novo o Claude Code** (`/exit`) pra carregar o servidor — sem isso ele não aparece nas tools.
 
+### Step 7.5: Entregar no Claude Desktop (.mcpb com uv), quando o destino for o Desktop
+
+O servidor Python com Code Mode também vira um `.mcpb`: manifesto 0.4 com `"server": {"type": "uv"}`. O Desktop
+traz o próprio uv (pasta `.claude-desktop-uv-runtime` na extensão instalada), cria o ambiente a partir do `uv.lock`
+na primeira vez e roda o servidor; o usuário não instala Python nem dependências. Modelo: `assets/mcpb-uv/`.
+
+1. No `pyproject.toml`, o comando do servidor em `[project.scripts]` (ex.: `minha-api-mcp = "minha_api_mcp.server:main"`)
+   e `main()` chamando `mcp.run()`. Gere o `uv.lock` (`uv lock`): é ele que fixa as versões no computador do usuário.
+2. Copie `assets/mcpb-uv/manifest.json` e `assets/mcpb-uv/.mcpbignore` para a raiz do projeto. Troque `NOME-mcp`
+   (nome do comando em `[project.scripts]`), `NOME_mcp` (pasta do pacote), `display_name`, `description`,
+   `author`, o texto do token e as variáveis de `env` que o servidor lê. `icon.png` segue a regra do destino .mcpb.
+   API sem token: tire `api_token` do `user_config` e do `env`.
+3. Empacote e valide:
+
+```bash
+npx -y @anthropic-ai/mcpb@2.1.2 validate manifest.json
+npx -y @anthropic-ai/mcpb@2.1.2 pack . <nome>.mcpb       # o .mcpbignore deixa .venv e testes de fora
+```
+
+4. Teste o pacote como o Desktop roda: desempacote (`unzip -q <nome>.mcpb -d unpacked`) e rode
+   `uv run --directory unpacked <nome>` com o token no ambiente: `initialize` → `tools/list` (deve listar
+   `search`, `get_schema`, `execute`) → um `execute` que chama uma função de verdade. Depois a Revisão (Step 6.5).
+   Testado em 10/12/2026: pacote de 98 kB, primeira subida em ~2 s com as dependências em cache; no Desktop a
+   primeira subida é mais lenta porque ele baixa as dependências. Caso real: o MCP da câmera Blackmagic (215 funções)
+   roda assim no Desktop.
+
+Instalar: dois cliques no `.mcpb` e colar o token no formulário, como no destino .mcpb do Node.
+
 ### Step 8: Package and Document
 
 1. Update `pyproject.toml` version

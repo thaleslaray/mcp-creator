@@ -106,7 +106,8 @@ Ads, com 1.265 funções, coube num MCP só. Cada execução faz até 50 chamada
 No Claude Code ele entra com `claude mcp add-json`. No Claude Desktop ele entra como `.mcpb` com
 `"manifest_version": "0.4"` e `"server": {"type": "uv"}`: o Desktop roda o Python pelo uv, sem você instalar
 dependências. Conferido em 10/12/2026 com um MCP de câmera de 215 funções instalado assim: busca e execução
-funcionaram dentro do Claude Desktop. A skill ainda não gera esse pacote sozinha; hoje é montado à mão.
+funcionaram dentro do Claude Desktop. A skill monta esse pacote a partir do modelo em
+[`assets/mcpb-uv/`](assets/mcpb-uv/).
 
 > [!WARNING]
 > Funções que apagam, enviam ou cobram pedem confirmação ao usuário antes de executar. Num cliente que não sabe

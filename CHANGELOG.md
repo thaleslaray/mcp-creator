@@ -5,6 +5,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões [S
 ## [Não lançado]
 
 ### Adicionado
+- Code Mode empacotado como `.mcpb` para o Claude Desktop (manifesto 0.4 com uv), modelo em `assets/mcpb-uv/`.
 - README, CHANGELOG, CONTRIBUTING, SECURITY, licença MIT e modelos de issue e PR.
 - Modo senha (`ACCESS_PASSWORD`) no login OAuth para APIs sem token.
 - Avaliação com login OAuth (JSONPlaceholder) em `evals/evals.json`.

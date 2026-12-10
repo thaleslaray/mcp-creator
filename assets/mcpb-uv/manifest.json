@@ -1,0 +1,42 @@
+{
+  "manifest_version": "0.4",
+  "name": "NOME-mcp",
+  "display_name": "NOME DA API",
+  "version": "0.1.0",
+  "description": "Uma frase dizendo o que o MCP faz.",
+  "author": { "name": "QUEM ENTREGA" },
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "src/NOME_mcp/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "NOME-mcp"],
+      "env": {
+        "API_TOKEN": "${user_config.api_token}",
+        "ALLOW_DESTRUCTIVE": "${user_config.allow_destructive}"
+      }
+    }
+  },
+  "user_config": {
+    "api_token": {
+      "type": "string",
+      "title": "Token da API",
+      "description": "Onde achar: <caminho no painel da API>.",
+      "sensitive": true,
+      "required": true
+    },
+    "allow_destructive": {
+      "type": "boolean",
+      "title": "Permitir ações irreversíveis",
+      "description": "Apagar, enviar ou cobrar sem pedir confirmação. Deixe desligado.",
+      "default": false,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "python": ">=3.11" }
+  },
+  "license": "MIT"
+}
