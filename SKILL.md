@@ -463,7 +463,8 @@ npx -y @anthropic-ai/mcpb@2.1.2 pack . <nome>.mcpb       # o .mcpbignore deixa .
    `uv run --directory unpacked <nome>` com o token no ambiente: `initialize` → `tools/list` (deve listar
    `search`, `get_schema`, `execute`) → um `execute` que chama uma função de verdade. Depois a Revisão (Step 6.5).
    Testado em 10/12/2026: pacote de 98 kB instalado no Claude Desktop por dois cliques, subiu em ~2 s e listou
-   `search`, `get_schema`, `execute`. Caso real: o MCP da câmera Blackmagic (215 funções) roda assim no Desktop.
+   `search`, `get_schema`, `execute`; numa conversa do Desktop, o Claude achou a função pela busca e a
+   executou (o log do Desktop não registra as chamadas, só a subida). Caso real: o MCP da câmera Blackmagic (215 funções) roda assim no Desktop.
 
 Instalar: dois cliques no `.mcpb` e colar o token no formulário, como no destino .mcpb do Node.
 
