@@ -76,7 +76,7 @@ A skill entrega o MCP de um destes três jeitos. Se você não disser qual, ela 
 | Usa em | Claude Desktop | claude.ai, ChatGPT, Claude Code | Claude Code, Claude Desktop |
 | Melhor para | Uso pessoal, sem servidor | Usar no navegador, no celular ou com a equipe | APIs com mais de 50 funções |
 | Login | Token no formulário de instalação | Token fixo ou login OAuth | Variáveis de ambiente |
-| Precisa de | Node 20+ | Node 20+ e conta Cloudflare (grátis) | Python 3.11+ e uv |
+| Precisa de | Node 20+ | Node 20+ e conta Cloudflare (grátis) | uv (ele baixa o Python 3.11+) |
 
 ### `.mcpb`: um arquivo para o Claude Desktop
 
@@ -104,8 +104,8 @@ ela é chamada e **executar** um pequeno programa que chama várias funções de
 Ads, com 1.265 funções, coube num MCP só. Cada execução faz até 50 chamadas; pedidos maiores são divididos.
 
 No Claude Code ele entra com `claude mcp add-json`. No Claude Desktop ele entra como `.mcpb` com
-`"manifest_version": "0.4"` e `"server": {"type": "uv"}`: o Desktop roda o Python pelo uv, sem você instalar
-dependências. Conferido em 10/12/2026 com um MCP de câmera de 215 funções instalado assim: busca e execução
+`"manifest_version": "0.4"` e `"server": {"type": "uv"}`: o Desktop roda o Python pelo
+[uv](https://docs.astral.sh/uv/) instalado no computador e baixa as dependências sozinho. Conferido em 10/12/2026 com um MCP de câmera de 215 funções instalado assim: busca e execução
 funcionaram dentro do Claude Desktop. A skill monta esse pacote a partir do modelo em
 [`assets/mcpb-uv/`](assets/mcpb-uv/).
 

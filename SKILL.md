@@ -441,8 +441,10 @@ Já existe um com o mesmo nome → `claude mcp remove <nome-do-mcp> -s user` ant
 ### Step 7.5: Entregar no Claude Desktop (.mcpb com uv), quando o destino for o Desktop
 
 O servidor Python com Code Mode também vira um `.mcpb`: manifesto 0.4 com `"server": {"type": "uv"}`. O Desktop
-traz o próprio uv (pasta `.claude-desktop-uv-runtime` na extensão instalada), cria o ambiente a partir do `uv.lock`
-na primeira vez e roda o servidor; o usuário não instala Python nem dependências. Modelo: `assets/mcpb-uv/`.
+roda o servidor com o **uv instalado no computador** (log de 10/12/2026: `[UV Runtime] Launching:
+~/.local/bin/uv`), cria o `.venv` a partir do `uv.lock` na primeira vez e baixa o Python se faltar. O usuário não
+instala dependências, mas precisa ter o uv: confira com `uv --version` e, se faltar, peça para instalar
+(`curl -LsSf https://astral.sh/uv/install.sh | sh`). Não testado: computador sem uv. Modelo: `assets/mcpb-uv/`.
 
 1. No `pyproject.toml`, o comando do servidor em `[project.scripts]` (ex.: `minha-api-mcp = "minha_api_mcp.server:main"`)
    e `main()` chamando `mcp.run()`. Gere o `uv.lock` (`uv lock`): é ele que fixa as versões no computador do usuário.
@@ -460,9 +462,8 @@ npx -y @anthropic-ai/mcpb@2.1.2 pack . <nome>.mcpb       # o .mcpbignore deixa .
 4. Teste o pacote como o Desktop roda: desempacote (`unzip -q <nome>.mcpb -d unpacked`) e rode
    `uv run --directory unpacked <nome>` com o token no ambiente: `initialize` → `tools/list` (deve listar
    `search`, `get_schema`, `execute`) → um `execute` que chama uma função de verdade. Depois a Revisão (Step 6.5).
-   Testado em 10/12/2026: pacote de 98 kB, primeira subida em ~2 s com as dependências em cache; no Desktop a
-   primeira subida é mais lenta porque ele baixa as dependências. Caso real: o MCP da câmera Blackmagic (215 funções)
-   roda assim no Desktop.
+   Testado em 10/12/2026: pacote de 98 kB instalado no Claude Desktop por dois cliques, subiu em ~2 s e listou
+   `search`, `get_schema`, `execute`. Caso real: o MCP da câmera Blackmagic (215 funções) roda assim no Desktop.
 
 Instalar: dois cliques no `.mcpb` e colar o token no formulário, como no destino .mcpb do Node.
 
