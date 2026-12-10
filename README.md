@@ -19,7 +19,7 @@
 - [Por que usar](#por-que-usar)
 - [Instalação](#instalação)
 - [Uso](#uso)
-- [Destinos](#destinos)
+- [Os três modos](#os-três-modos)
 - [Como ele testa antes de entregar](#como-ele-testa-antes-de-entregar)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Limites conhecidos](#limites-conhecidos)
@@ -66,13 +66,42 @@ Faz um MCP da API da Hotmart para usar no claude.ai com login, rodando na Cloudf
 
 Se você não disser o destino, a skill pergunta.
 
-## Destinos
+## Os três modos
 
-| Destino | Para quem | Login |
-|---|---|---|
-| `.mcpb` | Claude Desktop neste computador | Token da API no formulário de instalação |
-| Cloudflare Worker | claude.ai, ChatGPT, Claude Code remoto | Token fixo no cabeçalho ou OAuth (token da API ou senha de acesso para API pública) |
-| Python com Code Mode | APIs com dezenas ou centenas de funções | Variáveis de ambiente |
+A skill entrega o MCP de um destes três jeitos. Se você não disser qual, ela pergunta.
+
+| | `.mcpb` | Cloudflare | Code Mode |
+|---|---|---|---|
+| Roda onde | No seu computador | Na nuvem da Cloudflare | No seu computador |
+| Usa em | Claude Desktop | claude.ai, ChatGPT, Claude Code | Claude Code |
+| Melhor para | Uso pessoal, sem servidor | Usar no navegador, no celular ou com a equipe | APIs com mais de 50 funções |
+| Login | Token no formulário de instalação | Token fixo ou login OAuth | Variáveis de ambiente |
+| Precisa de | Node 20+ | Node 20+ e conta Cloudflare (grátis) | Python 3.11+ e uv |
+
+### `.mcpb`: um arquivo para o Claude Desktop
+
+O MCP vira um único arquivo `.mcpb`. Você dá dois cliques, o Claude Desktop abre um formulário pedindo o token
+da API e pronto: as funções aparecem no Claude. Tudo roda no seu computador, o token fica guardado nele e nada
+passa por servidor de terceiros. É o caminho mais simples, mas só funciona no Claude Desktop daquele computador;
+não aparece no claude.ai nem no celular.
+
+### Cloudflare: um endereço para conectar em qualquer lugar
+
+O MCP vira um Worker na Cloudflare, com um endereço público terminado em `/mcp`. Você cola esse endereço em
+Configurações → Conectores do claude.ai (ou do ChatGPT) e o MCP passa a funcionar no navegador, no app do
+celular e para quem mais você der acesso. O plano gratuito da Cloudflare costuma bastar. Há duas formas de login:
+
+- **Token fixo no cabeçalho:** mais simples, para clientes que aceitam cabeçalho (Claude Code, claude.ai).
+- **Login OAuth:** o cliente abre uma página do seu Worker, a pessoa cola o token da API e o Worker guarda cifrado.
+  Funciona no claude.ai e no ChatGPT sem colar token em lugar nenhum. Se a API não tem token, a página pede uma
+  senha de acesso que só você sabe, para o endereço não ficar aberto a qualquer um.
+
+### Code Mode: para APIs gigantes
+
+Quando a API tem dezenas ou centenas de funções, mostrar todas ao Claude enche a conversa e ele escolhe pior.
+No Code Mode o servidor (Python, com FastMCP) mostra só três ferramentas: **buscar** a função certa, **ver** como
+ela é chamada e **executar** um pequeno programa que chama várias funções de uma vez. Foi assim que a API do Meta
+Ads, com 1.265 funções, coube num MCP só. Cada execução faz até 50 chamadas; pedidos maiores são divididos.
 
 > [!WARNING]
 > Funções que apagam, enviam ou cobram pedem confirmação ao usuário antes de executar. Num cliente que não sabe
