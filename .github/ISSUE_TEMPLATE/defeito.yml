@@ -1,0 +1,30 @@
+name: Defeito
+description: Algo que a skill gerou não funcionou
+labels: [defeito]
+body:
+  - type: textarea
+    id: pedido
+    attributes:
+      label: O que você pediu
+      description: A frase que você mandou para o Claude.
+    validations:
+      required: true
+  - type: dropdown
+    id: destino
+    attributes:
+      label: Destino
+      options: [".mcpb (Claude Desktop)", "Cloudflare com token", "Cloudflare com OAuth", "Python Code Mode"]
+    validations:
+      required: true
+  - type: textarea
+    id: erro
+    attributes:
+      label: O que deu errado
+      description: Mensagem de erro ou resultado inesperado. Não cole tokens.
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão da skill
+      placeholder: "0.3.0 (veja metadata.version no SKILL.md)"
