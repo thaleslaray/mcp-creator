@@ -467,8 +467,12 @@ Já existe um com o mesmo nome → `claude mcp remove <nome-do-mcp> -s user` ant
   não automatizado).
 - **ChatGPT:** `.mcpb` não é instalado pelo ChatGPT. Ele conecta MCP remoto por URL com OAuth (CIMD ou registro
   dinâmico, PKCE S256, `iss`) ou sem login, sem token fixo em cabeçalho: use a variante OAuth (`worker-oauth.ts`).
-  O fluxo OAuth foi testado localmente contra a spec (17/17, 10/12/2026); a conexão real no ChatGPT e no
-  claude.ai ainda não foi testada.
+  O fluxo OAuth foi testado localmente contra a spec (17/17, 10/12/2026) e publicado de verdade
+  (Worker de teste, 18/18 pela internet). No claude.ai a conexão real funcionou de ponta a ponta em 10/12/2026:
+  o claude.ai se identifica por CIMD (`client_id=https://claude.ai/oauth/mcp-oauth-client-metadata`), usa PKCE
+  S256 com `scope=mcp offline_access` e `resource`, lista as tools separando leitura e gravação pelas
+  annotations, e o token colado na página chegou à API. Não testados: a confirmação de tool destrutiva dentro
+  do claude.ai e a conexão no ChatGPT.
 - **Nome das tools:** spec sem `operationId` gera nome a partir do endereço (`get_workspace_by_credits`). Funciona;
   para nomes melhores, preencha `operationId` antes de montar (Mintlify: pelo `/llms.txt`, ver Step 1).
 - **Mais de um destino ligado ao mesmo tempo** duplica as tools (Claude vê 74×N e escolhe qualquer uma). Um por ambiente.
