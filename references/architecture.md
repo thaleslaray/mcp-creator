@@ -81,11 +81,12 @@ The generator creates a `{ENTITY}_FIELDS` constant per spec listing all readable
 ```toml
 [project]
 dependencies = [
-    "fastmcp[code-mode]>=3.4.1",   # MCP framework + Code Mode. Floor 3.4.1: fecha CVE-2026-48710 (Starlette). Fresh installs pegam o mais recente; `uv lock --upgrade-package fastmcp` atualiza projetos existentes.
-    # NÃO pinar pydantic-monty aqui. O extra [code-mode] já traz a versão exata que ele
-    # precisa (3.4.1–3.4.7 → pydantic-monty==0.0.17; 4.0.10 → 0.0.21, medido 28/09/2026). Um pin próprio entra em conflito
-    # direto com esse e o install falha na resolução. Medido 11/08/2026.
-    "httpx>=0.28.0",                # Async HTTP client
+    "fastmcp[code-mode]>=4.2",     # MCP framework + Code Mode. Exige Python >=3.11. O 4.x já puxa starlette>=1.0.1
+                                   # (fecha CVE-2026-48710). `uv lock --upgrade-package fastmcp` atualiza existentes.
+    # NÃO pinar pydantic-monty aqui. O extra [code-mode] traz a faixa que ele precisa
+    # (4.2.x → pydantic-monty>=1.1,<2; medido 10/12/2026). Um pin próprio colide e o install falha.
+    "httpx>=0.28.0",                # Cliente HTTP do client_template.py. O fastmcp 4.x usa o httpx2 por dentro;
+                                    # os dois convivem (medido 10/12/2026). Pode trocar por httpx2 se quiser um só.
 ]
 
 [project.scripts]
@@ -97,7 +98,7 @@ packages = ["src/my_api_mcp"]
 
 ### Upgrade workflow do fastmcp
 
-A constraint `>=3.4.1` permite que **fresh installs** peguem a versão mais recente automaticamente. Projetos já scaffoldados ficam congelados pelo lockfile — pra atualizar um existente:
+A constraint `>=4.2` permite que **fresh installs** peguem a versão mais recente automaticamente. Projetos já scaffoldados ficam congelados pelo lockfile — pra atualizar um existente:
 
 ```bash
 # uv (recomendado)
@@ -108,6 +109,6 @@ uv sync
 pip install -U 'fastmcp[code-mode]'
 ```
 
-**Antes de promover o upgrade**, rode um smoke test do CodeMode (subir o server, conferir as 3 meta-tools, chamar `execute`). Se aparecer `Monty.__new__() got unexpected keyword argument 'external_functions'`, é incompatibilidade entre fastmcp e pydantic-monty — a correção é deixar o fastmcp resolver o monty sozinho (remover qualquer pin próprio) ou rolar o fastmcp pra trás até a combinação fechar.
+**Antes de promover o upgrade**, rode um smoke test do CodeMode (subir o server, conferir as 3 meta-tools, chamar `execute`). Se aparecer `Unsupported Monty resource limits: 'max_duration_secs'`, o código é da era do monty 0.0.x: troque por `max_feed_duration_secs`. Se a resolução falhar citando `pydantic-monty`, remova qualquer pin próprio e deixe o fastmcp resolver.
 
-**Histórico:** versões antigas desta skill mandavam pinar `pydantic-monty==0.0.7` por causa de um bug da 0.0.8 (mar/2026). Esse conselho **caducou e passou a quebrar**: o fastmcp 3.4.x exige `pydantic-monty==0.0.17`, e as duas exigências exatas são irreconciliáveis. Se encontrar esse pin num projeto antigo, remova.
+**Histórico:** versões antigas desta skill mandavam pinar `pydantic-monty==0.0.7` (mar/2026) e depois citavam os pins exatos do fastmcp 3.4.x (`0.0.17`) e 4.0.10 (`0.0.21`). Tudo isso caducou: o fastmcp 4.2.x pede `>=1.1,<2`, e o limite `max_duration_secs` virou `max_feed_duration_secs`. Se encontrar esses pins ou esse limite num projeto antigo, remova/troque.

@@ -1,6 +1,10 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "openapi-mcp",
   "main": "src/worker.ts",
-  "compatibility_date": "2026-09-01",
-  "compatibility_flags": ["nodejs_compat"]
+  "compatibility_date": "2026-12-01",
+  // Exigido pelo agents/mcp/server (AsyncLocalStorage). Desde 2026-08-04 já vem ligado; fica explícito.
+  "compatibility_flags": ["nodejs_compat"],
+  // Logs e traces no painel da Cloudflare.
+  "observability": { "enabled": true, "traces": { "enabled": true } }
 }

@@ -1,0 +1,7 @@
+{"openapi":"3.0.3","info":{"title":"Teste API","version":"1.0.0"},"servers":[{"url":"http://127.0.0.1:8799"}],
+"paths":{
+ "/items/{id}":{"get":{"operationId":"get_item","summary":"Busca um item","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}]},
+  "delete":{"operationId":"delete_item","summary":"Apaga um item","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}]}},
+ "/items":{"post":{"operationId":"create_item","summary":"Cria item","requestBody":{"content":{"application/json":{"schema":{"type":"object","required":["name"],"properties":{"name":{"type":"string"}}}}}}}},
+ "/send-message":{"post":{"operationId":"send_message","summary":"Envia mensagem","requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"text":{"type":"string"}}}}}}}}
+}}

@@ -1,0 +1,16 @@
+{
+  // Variante com login OAuth: npx wrangler deploy -c wrangler.oauth.jsonc
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "openapi-mcp",
+  "main": "src/worker-oauth.ts",
+  "compatibility_date": "2026-12-01",
+  // global_fetch_strictly_public: exigido para aceitar clientes por CIMD (Client ID Metadata Document).
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  // Crie com: npx wrangler kv namespace create OAUTH_KV   e cole o id abaixo.
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "COLE_O_ID_AQUI" }],
+  "vars": {
+    // URL pública exata do endpoint MCP (o Claude confere que é igual).
+    "MCP_URL": "https://openapi-mcp.SUA-CONTA.workers.dev/mcp"
+  }
+}

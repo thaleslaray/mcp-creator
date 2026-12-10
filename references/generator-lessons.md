@@ -52,9 +52,14 @@ Medido no GPT Maker (28/09/2026): as 4 situações e um apagar real confirmado s
 **Limite:** na aba Code do Claude Desktop em modo "auto" a confirmação volta "sim" sem janela (2 testes reais,
 28/09/2026; causa inferida: o próprio modo responde). Ali a trava não protege. Diga isso ao usuário; se ele quiser
 proteção em qualquer cliente, a alternativa é esconder as tools perigosas até ligar a opção.
-**Na Cloudflare a trava bloqueia sempre:** o `createMcpHandler` (sem estado) não consegue enviar a pergunta, nem
-para cliente que sabe responder (testado 28/09/2026). Lá, ou libera (`"vars": {"ALLOW_DESTRUCTIVE": "true"}` no
-`wrangler.jsonc`, para não perder na próxima publicação), ou as ações perigosas ficam indisponíveis. Pergunte ao usuário.
+**Na Cloudflare (atualizado 10/12/2026):** com a revisão 2026-07-28 do protocolo a pergunta deixou de depender de
+sessão: a tool devolve `inputRequired({ inputRequests: { confirmar: inputRequired.elicit(...) } })` e lê a resposta
+com `inputResponse(ctx.mcpReq.inputResponses, "confirmar")` quando o cliente repete a chamada. Assim o Worker
+**pergunta** a cliente da era 2026 (Claude Code e SDK atual). Cliente da era 2025 no Worker continua sem sessão e
+**bloqueia** (testado 28/09/2026 e 10/12/2026). O mesmo código serve o stdio nas duas eras: na 2025 o SDK traduz o
+`input_required` em `elicitation/create` (legacy shim). Capacidade do cliente: na era 2026 ela vem no envelope do
+pedido (`ctx.mcpReq.envelope[CLIENT_CAPABILITIES_META_KEY]`), não em `getClientCapabilities()` (que fica vazio).
+Liberar sem perguntar continua sendo `"vars": {"ALLOW_DESTRUCTIVE": "true"}` no `wrangler.jsonc`.
 A dica de token recusado muda por destino (`createServer(..., ondeToken)`): Desktop aponta para a extensão,
 Cloudflare para o cadastro do conector.
 
@@ -79,6 +84,9 @@ A busca do FastMCP é BM25: casa palavras. Três reforços, medidos juntos de 85
   `categories(name="lente")` lista as tools daquela com a primeira linha da descrição (≥170 caracteres, senão
   corta a frase que diferencia). A `GetTags` pronta do FastMCP despeja o catálogo inteiro — não serve.
   Precisa receber `ctx: Context` tipado, senão falha com `'NoneType' object has no attribute 'fastmcp'`.
+  E entra em `discovery_tools` como **fábrica** (recebe `get_catalog`, devolve `Tool.from_function(...)`); a função
+  crua derruba o servidor ao subir (`'coroutine' object has no attribute 'name'`). Pronta em `assets/categorias.py`
+  (retestada no fastmcp 4.2.8 em 10/12/2026).
 - **Termos em português** anexados à descrição na hora de registrar (`PT: …`), vindos de um glossário do
   domínio (não dos pedidos de teste). Busca crua em português: 22% → 75%.
 - **Instrução:** "busque em inglês; tente 2–3 formulações; depois abra a categoria".

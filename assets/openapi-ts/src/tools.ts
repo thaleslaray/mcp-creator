@@ -1,6 +1,6 @@
 // Núcleo compartilhado: OpenAPI (spec.json) → McpServer com uma tool por operação.
 // Usado pelos 3 destinos: worker.ts (Cloudflare), stdio.ts (local e .mcpb).
-import { McpServer } from "@modelcontextprotocol/server";
+import { CLIENT_CAPABILITIES_META_KEY, McpServer, inputRequired, inputResponse } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import spec from "./spec.json";
 
@@ -101,19 +101,24 @@ export function createServer(headers: Record<string, string>, apiBase?: string, 
             body = JSON.stringify(b);
           }
           if (perigosa(metodo, caminho) && !permitirPerigosas) {
-            const alvo = Object.entries(args).filter(([, v]) => typeof v !== "object").map(([k, v]) => `${k}=${v}`).join(", ");
-            let r: any;
-            try {
-              r = await ctx?.mcpReq?.elicitInput?.({
-                mode: "form",
-                message: `Ação sem volta: ${nome}${alvo ? ` (${alvo})` : ""}. Confirmar?`,
-                requestedSchema: { type: "object", properties: { confirmar: { type: "boolean", title: "Sim, pode fazer" } }, required: ["confirmar"] },
-              });
-            } catch {
-              r = undefined;
+            // Protocolo 2026-07-28 (MRTR): devolve input_required e o cliente repete a chamada com a resposta.
+            // Na era 2025 o SDK traduz isso sozinho em elicitation/create na mesma sessão (legacy shim).
+            // Cliente sem elicitation (ou Worker na era 2025, que não tem sessão): bloqueia com instrução.
+            const resp = inputResponse(ctx?.mcpReq?.inputResponses, "confirmar");
+            if (resp.kind === "missing") {
+              const caps = (ctx?.mcpReq?.envelope as any)?.[CLIENT_CAPABILITIES_META_KEY] ?? server.server.getClientCapabilities?.();
+              if (!caps?.elicitation) return { content: [{ type: "text" as const, text: `Bloqueado: ${nome} não tem volta e não consegui pedir confirmação ao usuário neste cliente. Pergunte a ele; para liberar sem perguntar, ${comoLiberar}.` }], isError: true };
+              const alvo = Object.entries(args).filter(([, v]) => typeof v !== "object").map(([k, v]) => `${k}=${v}`).join(", ");
+              return inputRequired({
+                inputRequests: {
+                  confirmar: inputRequired.elicit({
+                    message: `Ação sem volta: ${nome}${alvo ? ` (${alvo})` : ""}. Confirmar?`,
+                    requestedSchema: { type: "object", properties: { confirmar: { type: "boolean", title: "Sim, pode fazer" } }, required: ["confirmar"] },
+                  }),
+                },
+              }) as any;
             }
-            if (!r) return { content: [{ type: "text" as const, text: `Bloqueado: ${nome} não tem volta e não consegui pedir confirmação ao usuário. Pergunte a ele; para liberar sem perguntar, ${comoLiberar}.` }], isError: true };
-            if (r.action !== "accept" || r.content?.confirmar !== true) return { content: [{ type: "text" as const, text: `Cancelado pelo usuário: nada foi feito (${nome}).` }], isError: true };
+            if (resp.kind !== "elicit" || resp.action !== "accept" || resp.content?.confirmar !== true) return { content: [{ type: "text" as const, text: `Cancelado pelo usuário: nada foi feito (${nome}).` }], isError: true };
           }
           let res: Response;
           try {

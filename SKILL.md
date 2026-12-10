@@ -2,7 +2,7 @@
 name: mcp-creator
 description: "Build MCP servers from API specs (OpenAPI, Postman, SDK codegen JSON). This skill should be used whenever the user asks to \"create an MCP server\", \"build MCP tools\", \"generate MCP from API\", \"wrap an API as MCP\", \"turn this API into tools\", \"make an MCP for [service]\", or mentions converting API specs/documentation into MCP tools. Also trigger when the user has API spec files (JSON, YAML, Postman collections) and wants to expose them through FastMCP, or when building spec-driven code generators for any REST API. Also trigger for publishing an MCP on Cloudflare Workers, packaging an MCP as .mcpb for Claude Desktop, or turning API documentation (no spec) into an MCP. Use this skill even if the user just says \"MCP\" combined with any API name (e.g., \"MCP for Stripe\", \"MCP for GitHub\", \"Shopify MCP\")."
 metadata:
-  version: 0.2.2
+  version: 0.3.0
 ---
 
 # MCP Creator
@@ -19,7 +19,7 @@ This skill encodes the battle-tested pattern from building meta-ads-mcp-codemode
 
 O skill roda dentro do Claude Code, então o Claude **se auto-provisiona** — não faça o usuário instalar nada na mão. Antes de gerar qualquer coisa, garanta os pré-requisitos:
 
-**Caminho padrão (`.mcpb` / via Cloudflare) precisa só de Node 18+** — confira com `node -v` e siga pro
+**Caminho padrão (`.mcpb` / via Cloudflare) precisa só de Node 20+** — confira com `node -v` e siga pro
 item 2. Python e uv abaixo são SÓ para o caminho Python avançado (Steps 2–8); não rode o setup.sh no caminho padrão.
 
 **Pré-requisito do destino via Cloudflare: plugin oficial da Cloudflare instalado pelo marketplace.**
@@ -124,7 +124,7 @@ o próprio uso no navegador/celular.
 
 São só essas três opções. O destino local NÃO entra na pergunta (ver nota avançada no fim desta seção).
 
-Se o usuário já disse o destino no pedido, não pergunte de novo. Depois da escolha: `.mcpb` → confira Node 18+ (`node -v`);
+Se o usuário já disse o destino no pedido, não pergunte de novo. Depois da escolha: `.mcpb` → confira Node 20+ (`node -v`; o SDK do MCP exige 20);
 Cloudflare → confira o plugin da Cloudflare (pré-requisito no Step 0) e o login do wrangler (`npx wrangler whoami`). Mais de ~80 funções → avise e ofereça cortar a spec na mesma pergunta.
 
 Descoberta e spec são as mesmas. Um **modelo TypeScript único** (`assets/openapi-ts/`) lê o OpenAPI
@@ -133,7 +133,7 @@ e cria uma tool por operação; o mesmo núcleo (`src/tools.ts`) sai em 2 destin
 | Destino | Para quem | Onde aparece | Token fica |
 |---|---|---|---|
 | **.mcpb** | só usa o Claude Desktop, num computador | só no Desktop daquela máquina | campo seguro do Desktop |
-| **Via Cloudflare** (plano grátis) | navegador, celular, Claude Code ou vários computadores; compartilhar e manter | conector em todo lugar | no conector (cabeçalho) |
+| **Via Cloudflare** (plano grátis) | navegador, celular, Claude Code ou vários computadores; compartilhar e manter | conector em todo lugar | no conector (cabeçalho) ou, com OAuth, cifrado no KV |
 
 Plano grátis da Cloudflare: 100 mil requisições/dia e **10 ms de CPU por requisição**. Medido 15/09/2026:
 montar 74 tools custa ~3 ms (relógio) / ~6,7 ms (CPU somada) por requisição — cabe, mas com pouca folga.
@@ -143,7 +143,7 @@ Validado em 15/09/2026 com a spec do GPT Maker (74 operações naquele dia; 72 e
 sem token volta o erro da API, com token `get_workspaces` e `get_workspace_by_credits` OK — incluindo
 o servidor de dentro do `.mcpb` desempacotado e o Worker publicado.
 
-Pré-requisito: **Node 18+** (o Claude Desktop já traz Node para rodar `.mcpb`; para gerar, o aluno precisa do Node).
+Pré-requisito: **Node 20+** (o `@modelcontextprotocol/server` 2.x exige `node >=20`; o Claude Desktop já traz Node para rodar `.mcpb`; para gerar, o aluno precisa do Node).
 API gigante (centenas de endpoints) → filtre a spec ou use o caminho Python com Code Mode (Steps 2–8).
 
 #### Montar (comum aos destinos)
@@ -151,9 +151,20 @@ API gigante (centenas de endpoints) → filtre a spec ou use o caminho Python co
 ```bash
 cp -R ~/.claude/skills/mcp-creator/assets/openapi-ts <nome>-mcp && cd <nome>-mcp
 cp <spec-openapi.json> src/spec.json          # OpenAPI 3.x em JSON (YAML: converter antes)
-sed -i '' 's/openapi-mcp/<nome>-mcp/' wrangler.jsonc package.json mcpb/manifest.json
+sed -i '' 's/openapi-mcp/<nome>-mcp/' wrangler.jsonc wrangler.oauth.jsonc package.json mcpb/manifest.json
 npm install
+npm run check                                 # wrangler types + tsc: tem que sair sem erro
 ```
+
+npm 11.20+ não roda scripts de instalação sem aprovação. O `package.json` já traz `allowScripts` para o `esbuild` e o
+`workerd` (o motor do `wrangler dev`). Se o `npm install` avisar de outro pacote, ou se mudar a versão do wrangler:
+`npm install-scripts approve esbuild workerd`. Sem isso o `esbuild` e o `wrangler dev` quebram.
+
+**Protocolo (medido 10/12/2026):** a spec do MCP está na revisão **2026-07-28** (sem estado: sem `initialize` nem
+sessão; cada pedido leva versão e capacidades em `_meta`; `server/discover` obrigatório; elicitation vira
+`input_required`). O modelo atende as **duas eras**: `serveStdio` no stdio e `createMcpHandler` no Worker escolhem
+pela forma do pedido; clientes da era 2025 (`initialize`) continuam funcionando. Não volte para
+`server.connect(new StdioServerTransport())`: isso só fala a era 2025.
 
 **API sem token** (spec sem `security`): no `mcpb/manifest.json` apague `user_config` e o `env` de `mcp_config`
 (senão o Desktop pede um token obrigatório que não existe); no claude.ai o conector entra com "Sem login" e sem cabeçalho.
@@ -171,12 +182,35 @@ npx wrangler dev --port 8799     # teste local: tools/list + 1 chamada read-only
 npx wrangler deploy              # → https://<nome>-mcp.<conta>.workers.dev/mcp  (repita o teste na URL publicada)
 ```
 
-Antes de publicar, decida com o usuário as ações perigosas: na Cloudflare a trava não consegue perguntar e
-bloqueia sempre. Liberar = `"vars": {"ALLOW_DESTRUCTIVE": "true"}` no `wrangler.jsonc` (fica gravado para as
-próximas publicações). Publicar com o mesmo `name` substitui o Worker anterior no mesmo endereço.
+Ações perigosas na Cloudflare: com cliente da era 2026-07-28 (o Claude Code e o SDK atual negociam ela) a trava
+**pergunta** ao usuário pelo `input_required`, igual ao `.mcpb`. Cliente da era 2025 no Worker não tem sessão, então
+a trava **bloqueia** com instrução. Liberar sem perguntar = `"vars": {"ALLOW_DESTRUCTIVE": "true"}` no
+`wrangler.jsonc` (fica gravado para as próximas publicações). Publicar com o mesmo `name` substitui o Worker
+anterior no mesmo endereço.
+
+Proteções já ligadas: Host e Origin de navegador estranhos são recusados (400/403) em `*.workers.dev`. Domínio
+próprio → `"vars": {"ALLOWED_HOSTNAMES": "mcp.empresa.com"}`. Só aceitar a era nova → `"LEGACY": "reject"`.
+`observability` (logs e traces) já vem ligado no `wrangler.jsonc`.
 
 claude.ai → Configurações → Conectores → Adicionar personalizado → URL → Request headers:
 `authorization` = `Bearer <token>` (vai exatamente como digitado; não dá para editar depois).
+
+**Com login OAuth (para o ChatGPT, ou para não pedir cabeçalho):** use `src/worker-oauth.ts` e
+`wrangler.oauth.jsonc`. O conector entra só com a URL; o Claude/ChatGPT abre a página `/authorize`, a pessoa cola o
+token da API ali e ele fica **cifrado no KV** (`props`), voltando ao Worker só com o token OAuth válido. Um Worker
+faz os dois papéis (`OAuthProvider` do `@cloudflare/workers-oauth-provider`, ainda suportado; a Cloudflare recomenda
+separar em dois Workers quando houver mais de um recurso). Tem PKCE S256, CIMD e registro dinâmico, `iss` (RFC 9207),
+renovação girando o refresh token, página que não abre em frame e nome do cliente escapado.
+
+```bash
+npx wrangler kv namespace create OAUTH_KV      # cole o id em wrangler.oauth.jsonc
+# em wrangler.oauth.jsonc: MCP_URL = URL pública exata do /mcp (o Claude confere que é igual)
+npx wrangler deploy -c wrangler.oauth.jsonc
+```
+
+Teste local do fluxo inteiro (registro → página → token → PKCE → MCP → refresh → negar), sem navegador:
+`npx wrangler dev -c wrangler.oauth.jsonc --port 8788 --var MCP_URL:http://localhost:8788/mcp` e
+`node test/oauth.test.mjs`.
 
 #### Destino — .mcpb (Claude Desktop)
 
@@ -192,7 +226,7 @@ npx -y @anthropic-ai/mcpb@2.1.2 validate mcpb/manifest.json
 ```
 
 Teste antes de entregar: `mcpb unpack` e rode `node unpacked/server/index.js` com `API_TOKEN=<token>`
-(initialize → tools/list → 1 chamada). Depois faça a **Revisão** (Step 6.5) antes de entregar. Instalar: dar dois cliques no `.mcpb` (ou arrastar para Claude Desktop
+nas duas eras (`assets/revisao/rpc.mjs`: `init()` para 2025, `discover()` para 2026-07-28 → tools/list → 1 chamada). Depois faça a **Revisão** (Step 6.5) antes de entregar. Instalar: dar dois cliques no `.mcpb` (ou arrastar para Claude Desktop
 → Configurações → Extensões) e colar o token no campo. O pacote sai **sem assinatura** — o Desktop avisa; é esperado.
 
 #### Nota avançada — Local (fora do menu; só se o usuário pedir explicitamente)
@@ -205,8 +239,8 @@ Claude Code comum deve usar a opção via Cloudflare (conecta pela URL).
 npm run build:stdio
 ```
 
-Registrar editando `~/.claude.json` (mesmo procedimento do Step 7, com backup):
-`{"type":"stdio","command":"node","args":["/caminho/absoluto/<nome>-mcp/mcpb/server/index.js"],"env":{"API_TOKEN":"<token>"}}`
+Registrar com `claude mcp add-json` (mesmo procedimento do Step 7):
+`claude mcp add-json <nome>-mcp '{"type":"stdio","command":"node","args":["/caminho/absoluto/<nome>-mcp/mcpb/server/index.js"],"env":{"API_TOKEN":"<token>"}}' -s user`
 Depois `claude mcp list` e pedir para o usuário fechar e abrir o Claude Code.
 
 ### Step 2: Scaffold the Project
@@ -275,8 +309,10 @@ mcp = FastMCP("my-api", instructions="...")
 
 # Code Mode is always enabled — collapses all tools into 3 meta-tools
 # (search, get_schema, execute) for a consistent agent interface
+# pydantic-monty 1.x: o tempo é max_feed_duration_secs (max_duration_secs não existe mais e quebra todo execute).
+# Sem limits, o padrão já é max_feed_duration_secs=30 e max_memory=100 MB.
 sandbox = MontySandboxProvider(
-    limits={"max_duration_secs": 30, "max_memory": 100_000_000},
+    limits={"max_feed_duration_secs": 30, "max_memory": 100_000_000},
 )
 mcp.add_transform(CodeMode(sandbox_provider=sandbox))
 
@@ -287,10 +323,19 @@ def main():
 
 Com muitas tools, acrescente a 4ª meta-tool `categories` e termos em português nas descrições
 (`references/generator-lessons.md` §7): só com `search`, pedidos em português acharam a tool certa 22% das vezes.
+A `categories` pronta está em `assets/categorias.py` (é uma **fábrica**: `discovery_tools` recebe funções que
+recebem `get_catalog` e devolvem um `Tool`; passar a função crua quebra o servidor ao subir). Cada tool ganha a
+categoria em `tags={"..."}`:
+
+```python
+from fastmcp.experimental.transforms.code_mode import CodeMode, MontySandboxProvider, Search, GetSchemas
+from .categorias import categories
+mcp.add_transform(CodeMode(discovery_tools=[Search(), categories, GetSchemas()], sandbox_provider=sandbox))
+```
 
 **Code Mode is always enabled by default.** It collapses all tools into 3 meta-tools (`search`, `get_schema`, `execute`), which scales better regardless of tool count and provides a consistent interface for agents.
 
-**Convenção do `execute` — documente isso para quem for usar (medido em fastmcp 3.4.7 e 4.0.10; no 4.1.x não foi retestado):**
+**Convenção do `execute` — documente isso para quem for usar (medido em fastmcp 3.4.7, 4.0.10 e 4.2.8):**
 dentro do código enviado ao `execute`, as funções geradas **NÃO** existem soltas no escopo. Só existe
 `call_tool(nome: str, params: dict)`, e a saída sai por `return`. Chamar a função direto devolve
 `NameError: name '<tool>' is not defined` — o erro mais comum de quem testa Code Mode pela primeira vez.
@@ -304,7 +349,9 @@ return r
 r = await listar_vendas(status="aprovada")
 ```
 
-O `get_schema` recebe o argumento `tools` (lista de nomes), não `tool_names`.
+O `get_schema` recebe o argumento `tools` (lista de nomes), não `tool_names`. Limite: 50 `call_tool()` por `execute`
+(o 51º falha com `Tool call limit exceeded`; medido 10/12/2026 no 4.2.8). O FastMCP 4.2.8 (SDK `mcp` 2.3) já fala
+a revisão 2026-07-28 do protocolo (`server/discover` responde).
 
 ### Step 6: Test (você roda, não o usuário)
 
@@ -325,7 +372,7 @@ asyncio.run(check())
 "
 ```
 
-Se o `uv pip install` falhar na resolução citando `pydantic-monty`, confira que o `pyproject.toml` **não** tem pin próprio desse pacote — o extra `[code-mode]` já traz a versão exata. Se falhar com `Monty.__new__() got unexpected keyword argument 'external_functions'`, é a mesma causa: alguma versão do monty foi forçada por fora da que o fastmcp pede.
+Se o `uv pip install` falhar na resolução citando `pydantic-monty`, confira que o `pyproject.toml` **não** tem pin próprio desse pacote — o extra `[code-mode]` já traz a faixa certa (fastmcp 4.2.x → `pydantic-monty>=1.1,<2`). Se o `execute` falhar com `Unsupported Monty resource limits: 'max_duration_secs'`, troque por `max_feed_duration_secs` (mudou no monty 1.x).
 
 **Passo 2 — Live test com token** (uma chamada real contra a API):
 
@@ -365,37 +412,26 @@ Depois, uma linha por item que depende dele ("Não testei X porque apaga tudo. T
 
 ### Step 7: Registrar localmente no Claude Code (OBRIGATÓRIO)
 
-**NUNCA use `claude mcp add` via CLI** — a flag `-e` é variadic e engole o nome do server, gerando erros confusos como `missing required argument 'name'`. Edite `~/.claude.json` direto.
+Use **`claude mcp add-json`**: recebe a configuração inteira num JSON e valida antes de gravar. Não use
+`claude mcp add ... -e`: a flag `-e` é variadic e engole o nome do server (`missing required argument 'name'`).
+Também não edite `~/.claude.json` à mão: pula a validação do CLI.
 
 **Procedimento:**
 
 1. **Reusar o token coletado no Step 6** — não pedir de novo. Se chegou aqui, o smoke test live passou com esse token, então tá certo.
 
-2. Editar `~/.claude.json` programaticamente (faz backup, lê, injeta, escreve):
+2. Registrar no escopo do usuário (vale em qualquer pasta):
 
-```python
-import json, shutil
-p = '/Users/<USUARIO>/.claude.json'
-shutil.copy(p, p + '.bak')
-d = json.load(open(p))
-d.setdefault('mcpServers', {})['<nome-do-mcp>'] = {
-    "type": "stdio",
-    "command": "/caminho/absoluto/.venv/bin/<entry-point>",
-    "args": [],
-    "env": {
-        "<API_TOKEN_ENV>": "<valor-coletado-do-usuario>"
-    }
-}
-json.dump(d, open(p, 'w'), indent=2)
+```bash
+claude mcp add-json <nome-do-mcp> '{"type":"stdio","command":"/caminho/absoluto/.venv/bin/<entry-point>","args":[],"env":{"<API_TOKEN_ENV>":"<valor-coletado-do-usuario>"}}' -s user
 ```
+
+Já existe um com o mesmo nome → `claude mcp remove <nome-do-mcp> -s user` antes. Validado 10/12/2026
+(`add-json` com stdio e `claude -p` chamando a tool de verdade).
 
 3. Verificar com `claude mcp list | grep <nome-do-mcp>` — esperar `✓ Connected` no output.
 
 4. Avisar o usuário que precisa **sair e abrir de novo o Claude Code** (`/exit`) pra carregar o servidor — sem isso ele não aparece nas tools.
-
-**Por que editar direto e não usar `claude mcp add`:** o CLI tem UX ruim com flags variadic. Quando você pode fazer 3 linhas de Python sem ambiguidade, faça.
-
-**Se o arquivo já tiver muitos MCPs**: o Python script preserva tudo via merge — só adiciona a chave nova. O `.bak` te protege se algo der errado.
 
 ### Step 8: Package and Document
 
@@ -404,38 +440,48 @@ json.dump(d, open(p, 'w'), indent=2)
 3. Add maintenance scripts (`scripts/update_and_regenerate.sh`)
 4. Document in README: setup, Claude Desktop config, endpoint coverage table
 
-## Decisões e limites (registrados em 15/09/2026; dependências atualizadas e testadas em 10/11/2026)
+## Decisões e limites (registrados em 15/09/2026; dependências atualizadas e testadas em 10/12/2026)
 
-- **Dependências:** o modelo `openapi-ts` trava versões (`@modelcontextprotocol/server` 2.4.0, `agents` 0.33.0,
-  wrangler 4.160.0, zod 4.6.7, esbuild 0.28.2). Ao atualizar, mantenha o `@modelcontextprotocol/server` igual ao
-  que o `agents` pede como peer dependency (`npm view agents@<versão> peerDependencies`); no `agents` 0.33.0 é a 2.4.0.
-  Testado em 10/11/2026 com spec pública sem token: `.mcpb` (validate, unpack, initialize/tools/list/chamada por stdio),
-  `wrangler dev` e Worker publicado e apagado depois; o `initialize` negociou `protocolVersion` 2025-11-25 nos três
-  mesmo com o cliente pedindo 2026-07-28. Worker publicado e `.mcpb` ficam congelados com o código do dia — nada
-  quebra sozinho. Atualize só por falha de segurança ou mudança na API, e gere/publique de novo.
+- **Dependências:** o modelo `openapi-ts` trava versões (`@modelcontextprotocol/server` 2.4.0, `agents` 0.35.1,
+  `@cloudflare/workers-oauth-provider` 1.4.2, wrangler 4.172.1, zod 4.6.7, esbuild 0.28.2, typescript 7.0.2). Ao
+  atualizar, mantenha o `@modelcontextprotocol/server` igual ao que o `agents` pede como peer dependency
+  (`npm view agents@<versão> peerDependencies`); no `agents` 0.35.1 continua a 2.4.0, mesmo com a 2.5.0 publicada.
+  Testado em 10/12/2026 (spec de teste + API falsa que registra cada chamada; `assets/openapi-ts/test/`):
+  stdio 23/23 nas duas eras, Worker local 14/14, OAuth 17/17, cliente oficial do SDK 8/8, `.mcpb` validado e
+  desempacotado 23/23, e o Claude Code (`claude -p`) chamando por stdio e por HTTP. Para rodar de novo:
+  `cp test/spec.test.json src/spec.json`, `node test/mock.mjs &`, `npm run build:stdio`, então
+  `MCP_SERVER=$PWD/mcpb/server/index.js node test/stdio.test.mjs`; com `npx wrangler dev --port 8787 --var
+  API_BASE:http://127.0.0.1:8799` → `node test/worker.test.mjs`. Worker publicado e `.mcpb` ficam congelados
+  com o código do dia — nada quebra sozinho. Atualize só por falha de segurança ou mudança na API.
   O caminho Python (FastMCP) é o que exige atenção a atualização.
 - **Code Mode na Cloudflare** exige Dynamic Workers: beta aberto só para conta **paga** de Workers
   (taxa de US$ 0,002/Worker carregado suspensa no beta). Aluno no plano grátis não usa. Code Mode reduz
   contexto, mas **não** tira o risco de apagar/alterar.
 - **Funções destrutivas:** o modelo já traz a **trava de confirmação** (`generator-lessons.md` §5): no `.mcpb`
-  pergunta antes de apagar/mandar mensagem, com a opção "Permitir ações irreversíveis". Limites medidos em
-  28/09/2026: na aba Code em modo "auto" a pergunta é respondida sozinha (não protege); na Cloudflare ela não
-  consegue perguntar e **bloqueia sempre** — pergunte ao usuário se libera (`"vars": {"ALLOW_DESTRUCTIVE": "true"}`
-  no `wrangler.jsonc`). Proteção em qualquer cliente só com "só leitura": filtrar `src/spec.json` à mão (ainda
+  e no Worker pergunta antes de apagar/mandar mensagem (era 2026-07-28: `inputRequired`; era 2025 no stdio: o SDK
+  traduz para `elicitation/create`), com a opção "Permitir ações irreversíveis". Limites: na aba Code em modo
+  "auto" a pergunta é respondida sozinha (não protege, medido 28/09/2026); `claude -p` recusa sozinho (nada
+  executa, medido 10/12/2026); cliente da era 2025 no Worker não tem sessão e **bloqueia** — pergunte ao usuário se
+  libera (`"vars": {"ALLOW_DESTRUCTIVE": "true"}` no `wrangler.jsonc`). Na era 2026 a resposta volta do cliente
+  sem prova criptográfica, como na era 2025: o servidor confia no cliente para representar o usuário. Proteção em qualquer cliente só com "só leitura": filtrar `src/spec.json` à mão (ainda
   não automatizado).
-- **ChatGPT:** `.mcpb` não é instalado pelo ChatGPT. Ele conecta MCP remoto por URL com OAuth ou sem login;
-  não foi achado suporte a token fixo em cabeçalho — o modelo via Cloudflare provavelmente não conecta lá. Não testado.
+- **ChatGPT:** `.mcpb` não é instalado pelo ChatGPT. Ele conecta MCP remoto por URL com OAuth (CIMD ou registro
+  dinâmico, PKCE S256, `iss`) ou sem login, sem token fixo em cabeçalho: use a variante OAuth (`worker-oauth.ts`).
+  O fluxo OAuth foi testado localmente contra a spec (17/17, 10/12/2026); a conexão real no ChatGPT e no
+  claude.ai ainda não foi testada.
 - **Nome das tools:** spec sem `operationId` gera nome a partir do endereço (`get_workspace_by_credits`). Funciona;
   para nomes melhores, preencha `operationId` antes de montar (Mintlify: pelo `/llms.txt`, ver Step 1).
 - **Mais de um destino ligado ao mesmo tempo** duplica as tools (Claude vê 74×N e escolhe qualquer uma). Um por ambiente.
 - **Remover depois:** Cloudflare → `npx wrangler delete --name <nome>-mcp --force` e remover o conector no claude.ai;
-  `.mcpb` → Claude Desktop → Configurações → Extensões → Desinstalar; local → tirar a chave de `~/.claude.json` (com backup).
+  `.mcpb` → Claude Desktop → Configurações → Extensões → Desinstalar; local → `claude mcp remove <nome> -s user`. OAuth → apagar também o KV (`npx wrangler kv namespace delete`).
 
 ## Common Pitfalls
 
 | Pitfall | Solution |
 |---------|----------|
-| Install falha na resolução citando `pydantic-monty`, ou `execute` quebra com `Monty.__new__() got unexpected keyword argument 'external_functions'` | Remova qualquer pin próprio de `pydantic-monty` do pyproject.toml. O extra `[code-mode]` do fastmcp já fixa a versão certa (3.4.x → `0.0.17`); um pin paralelo colide com ele. Medido 11/08/2026 |
+| Install falha na resolução citando `pydantic-monty` | Remova qualquer pin próprio de `pydantic-monty` do pyproject.toml. O extra `[code-mode]` do fastmcp traz a faixa certa (4.2.x → `>=1.1,<2`); um pin paralelo colide com ele. Medido 10/12/2026 |
+| `execute` falha com `Unsupported Monty resource limits: 'max_duration_secs'` | No pydantic-monty 1.x o nome é `max_feed_duration_secs` (ou omita `limits`: o padrão já é 30 s e 100 MB). Medido 10/12/2026 |
+| Servidor não sobe: `'coroutine' object has no attribute 'name'` | Um item de `discovery_tools` não é fábrica. Use `assets/categorias.py` |
 | Agent can't find enum values | Include ALL values in docstrings, never truncate |
 | `SyntaxError` from reserved words | Use `_safe_param_name()` for all parameter names |
 | `list<enum>` not resolved | Extract inner name: `ptype[5:-1]` from `list<name>` |

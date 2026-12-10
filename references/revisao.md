@@ -146,7 +146,8 @@ funções, o Claude vê todas".
   câmera). Teste pelo mesmo app que o usuário vai usar, e faça a mensagem de erro citar a permissão.
 - **Extensão instalada ≠ código do repositório.** Mesmo número de versão, arquivos diferentes. Suba a versão
   a cada pacote e teste o pacote desempacotado, com PATH mínimo, como o Desktop roda.
-- **Limites do `execute` (fastmcp 4.x):** 50 `call_tool()` por bloco e ~60 s por pedido no cliente; passou,
+- **Limites do `execute` (fastmcp 4.x, retestado no 4.2.8 em 10/12/2026):** 50 `call_tool()` por bloco (o 51º dá
+  `Tool call limit exceeded`) e ~60 s por pedido no cliente; passou,
   o bloco inteiro falha e perde o parcial. Escreva isso nas instruções do servidor.
 - **pytest coleta roteiros de `scripts/`** se tiverem funções `test_*`: fixe `testpaths = ["tests"]`, senão
   a suíte unitária bate no alvo real.
